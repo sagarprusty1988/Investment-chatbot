@@ -14,7 +14,7 @@
       <h1>Kite MCP Chat</h1>
       <span id="status-badge" class="badge">Disconnected</span>
     </div>
-    <button id="settings-toggle" class="icon-btn" aria-label="Settings">⚙</button>
+    <button id="settings-toggle" class="icon-btn" aria-label="Profile">👤 Profile</button>
   </header>
 
   <section id="settings-panel" class="settings-panel" hidden>
@@ -28,10 +28,6 @@
       <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="font-size:0.78rem;color:#93c5fd;text-decoration:none;">Get Free Key ↗</a>
     </div>
     <input id="gemini-key" type="password" placeholder="AIza..." autocomplete="off" />
-    <label for="model-select">Model</label>
-    <select id="model-select">
-      <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
-    </select>
     <label for="token-input">Manual MCP Bearer Token (optional)</label>
     <input id="token-input" type="password" placeholder="Optional if using Login with Kite" autocomplete="off" />
     <p id="conn-msg" class="muted"></p>
@@ -144,9 +140,12 @@
   </section>
 
   <div id="chat-toolbar" class="chat-toolbar" hidden>
-    <button id="history-btn" class="secondary">🕒 History</button>
+    <select id="model-select" aria-label="Model" style="max-width:140px;">
+      <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+    </select>
+    <button id="history-btn" class="secondary">🕒</button>
     <button id="new-chat-btn" class="secondary">+ New</button>
-    <button id="resend-btn" class="secondary">↻ Resend</button>
+    <button id="resend-btn" class="secondary">↻</button>
   </div>
   <div id="history-drawer" class="history-drawer" hidden></div>
 
