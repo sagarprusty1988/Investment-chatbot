@@ -321,7 +321,7 @@ class MainActivity : AppCompatActivity() {
             }
         } else if (path == "/api/dashboard") {
             contents.put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text",
-                "Fetch my equity holdings, mutual fund holdings, and available cash/margins using the Kite tools. Sum BOTH equity AND mutual fund current values for totalValue, and sum BOTH equity AND mutual fund P&L for totalPnl. Return ONLY valid JSON: {\"totalValue\": number, \"totalPnl\": number, \"mfValue\": number, \"cash\": number|null, \"riskScore\": number, \"riskLabel\": string, \"bars\": [{\"label\": string, \"pct\": number}], \"opportunities\": [{\"title\": string, \"action\": string, \"impact\": string}], \"holdings\": [{\"name\": string, \"sub\": string, \"value\": number, \"pnl\": number}]}."))))
+                "Fetch my equity holdings, mutual fund holdings, and available cash/margins using the Kite tools. Sum BOTH equity AND mutual fund current values for totalValue, and sum BOTH equity AND mutual fund P&L for totalPnl. Include ALL Mutual Fund holdings (with sub: 'Mutual Fund') AND ALL Equity holdings (with sub: 'Equity') in holdings. Return ONLY valid JSON: {\"totalValue\": number, \"totalPnl\": number, \"mfValue\": number, \"cash\": number|null, \"riskScore\": number, \"riskLabel\": string, \"bars\": [{\"label\": string, \"pct\": number}], \"opportunities\": [{\"title\": string, \"action\": string, \"impact\": string}], \"holdings\": [{\"name\": string, \"sub\": string, \"value\": number, \"pnl\": number}]}."))))
         } else {
             val sym = req.optString("symbol", "")
             contents.put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text",

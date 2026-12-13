@@ -109,11 +109,13 @@
       </div>
       <div class="btn-row">
         <input id="trade-symbol" type="text" placeholder="Symbol (e.g. RELIANCE)" />
-        <select id="trade-exchange" style="flex:0 0 90px;">
+        <button id="trade-search-btn" class="secondary" style="flex:0 0 auto;">🔍</button>
+        <select id="trade-exchange" style="flex:0 0 85px;">
           <option value="NSE">NSE</option>
           <option value="BSE">BSE</option>
         </select>
       </div>
+      <div id="trade-preview" class="muted" hidden></div>
       <div class="btn-row">
         <input id="trade-qty" type="number" min="1" value="1" placeholder="Qty" />
         <select id="trade-product">

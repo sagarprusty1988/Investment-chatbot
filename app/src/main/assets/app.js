@@ -581,6 +581,42 @@ tradeTypeSelect.addEventListener('change', () => {
   tradePriceInput.disabled = tradeTypeSelect.value === 'MARKET';
 });
 
+document.getElementById('trade-search-btn').addEventListener('click', async () => {
+  const symbol = document.getElementById('trade-symbol').value.trim().toUpperCase();
+  const apiKey = geminiKeyInput.value.trim();
+  const preview = document.getElementById('trade-preview');
+  if (!symbol || !apiKey) {
+    preview.hidden = false;
+    preview.textContent = 'Enter a symbol and ensure your Gemini API key is set in Profile.';
+    return;
+  }
+  preview.hidden = false;
+  preview.textContent = `Fetching ${symbol} preview...`;
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = tokenInput.value.trim();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch('/api/market', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ symbol, apiKey, model: modelSelect.value, tools: toolsList }),
+    });
+    const m = await res.json();
+    if (!res.ok) throw new Error(m.error || 'Preview failed');
+    if (m.price && tradeTypeSelect.value === 'LIMIT') tradePriceInput.value = m.price;
+    preview.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.25rem;">
+        <strong>${m.symbol} — ₹${m.price}</strong>
+        <span class="${m.changePct >= 0 ? 'pos' : 'neg'}">${m.changePct >= 0 ? '+' : ''}${m.changePct}% (${m.trend})</span>
+      </div>
+      ${renderSparkline(m.series)}
+      <div class="muted">Support: ₹${m.support} • Resistance: ₹${m.resistance}</div>
+    `;
+  } catch (err) {
+    preview.textContent = 'Error: ' + err.message;
+  }
+});
+
 placeOrderBtn.addEventListener('click', async () => {
   const symbol = document.getElementById('trade-symbol').value.trim().toUpperCase();
   const exchange = document.getElementById('trade-exchange').value;
