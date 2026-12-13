@@ -365,7 +365,8 @@ chatForm.addEventListener('submit', async (e) => {
     thinkingEl.remove();
 
     if (!res.ok) {
-      appendMessage('assistant', 'Error: ' + (data.error || 'Request failed'));
+      const errMsg = typeof data.error === 'string' ? data.error : (data.error?.message || JSON.stringify(data.error) || 'Request failed');
+      appendMessage('assistant', 'Error: ' + errMsg);
     } else {
       appendMessage('assistant', data.reply, data.toolCalls || []);
       historyMessages.push({ role: 'assistant', text: data.reply });
@@ -521,7 +522,10 @@ async function refreshDashboard() {
       body: JSON.stringify({ apiKey, model: modelSelect.value, tools: toolsList }),
     });
     const d = await res.json();
-    if (!res.ok) throw new Error(d.error || 'Failed to load dashboard');
+    if (!res.ok) {
+      const errMsg = typeof d.error === 'string' ? d.error : (d.error?.message || JSON.stringify(d.error) || 'Failed to load dashboard');
+      throw new Error(errMsg);
+    }
 
     dashboardData = d;
     localStorage.setItem('kite_dashboard_data', JSON.stringify(d));

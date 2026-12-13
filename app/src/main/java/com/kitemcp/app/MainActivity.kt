@@ -292,7 +292,10 @@ class MainActivity : AppCompatActivity() {
             val gBody = JSONObject().put("contents", contents)
             if (fnDecls.length() > 0) gBody.put("tools", JSONArray().put(JSONObject().put("functionDeclarations", fnDecls)))
             val (gs, gr) = httpCall("POST", geminiUrl, mapOf("Content-Type" to "application/json"), gBody.toString())
-            if (gs !in 200..299) return gs to gr
+            if (gs !in 200..299) {
+                val msg = try { JSONObject(gr).optJSONObject("error")?.optString("message") ?: gr } catch (_: Exception) { gr }
+                return gs to JSONObject().put("error", msg).toString()
+            }
 
             val parts = JSONObject(gr).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts") ?: JSONArray()
             val fnParts = mutableListOf<JSONObject>()
