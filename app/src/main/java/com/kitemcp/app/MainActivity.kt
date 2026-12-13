@@ -20,7 +20,7 @@ import java.security.SecureRandom
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private val mcpUrl = "https://mcp.kite.trade/mcp"
-    private val redirectUri = "kitemcp://oauth/callback"
+    private val redirectUri = "http://127.0.0.1:48321/callback"
     private var mcpSessionId: String? = null
     private var pendingVerifier: String? = null
     private var pendingState: String? = null
@@ -59,7 +59,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleOAuthIntent(intent: Intent?) {
         val data = intent?.data ?: return
-        if (data.scheme != "kitemcp" || data.host != "oauth") return
+        if (data.path != "/callback") return
         val code = data.getQueryParameter("code")
         val state = data.getQueryParameter("state")
         val err = data.getQueryParameter("error_description") ?: data.getQueryParameter("error")
@@ -123,8 +123,29 @@ class MainActivity : AppCompatActivity() {
                         "&client_id=${URLEncoder.encode(clientId, "UTF-8")}" +
                         "&redirect_uri=${URLEncoder.encode(redirectUri, "UTF-8")}" +
                         "&code_challenge=$challenge&code_challenge_method=S256&state=$state&scope=default"
+
+                    // Start local loopback HTTP server to catch OAuth callback
+                    Thread {
+                        try {
+                            val server = java.net.ServerSocket(48321, 1, java.net.InetAddress.getByName("127.0.0.1"))
+                            server.soTimeout = 180000
+                            val sock = server.accept()
+                            val reqLine = sock.getInputStream().bufferedReader().readLine() ?: ""
+                            val pathPart = reqLine.split(" ").getOrNull(1) ?: ""
+                            val uri = Uri.parse("http://127.0.0.1:48321$pathPart")
+                            val html = "<html><body style='background:#0f172a;color:#f8fafc;font-family:sans-serif;text-align:center;padding:3rem;'><h2>Login Complete</h2><p>You can close this tab and return to Kite MCP Chat.</p></body></html>"
+                            sock.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: ${html.length}\r\n\r\n$html".toByteArray())
+                            sock.close()
+                            server.close()
+                            handleOAuthIntent(Intent(Intent.ACTION_VIEW, uri))
+                        } catch (_: Exception) {}
+                    }.start()
+
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)))
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    val msg = URLEncoder.encode(e.message ?: "OAuth start failed", "UTF-8")
+                    webView.post { webView.loadUrl("file:///android_asset/index.html#oauth=error&msg=$msg") }
+                }
             }.start()
         }
 
