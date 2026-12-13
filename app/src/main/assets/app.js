@@ -485,18 +485,26 @@ function renderDashboard(d) {
     </div>
   `).join('');
 
-  const holdingsHtml = (d.holdings || []).map((item) => `
-    <div class="holding-row">
-      <div>
-        <div class="holding-name">${item.name}</div>
-        <div class="holding-sub">${item.sub || ''}</div>
+  const eqHoldings = (d.holdings || []).filter((item) => !(item.sub || '').toLowerCase().includes('mutual'));
+  const mfHoldings = (d.holdings || []).filter((item) => (item.sub || '').toLowerCase().includes('mutual'));
+
+  const renderGroup = (title, items) => {
+    if (!items.length) return '';
+    return `<div class="dash-header"><h2>${title} (${items.length})</h2></div>` + items.map((item) => `
+      <div class="holding-row">
+        <div>
+          <div class="holding-name">${item.name}</div>
+          <div class="holding-sub">${item.sub || ''}</div>
+        </div>
+        <div class="holding-right">
+          <div class="holding-name">${fmtINR(item.value)}</div>
+          <div class="holding-sub ${item.pnl >= 0 ? 'pos' : 'neg'}">${item.pnl >= 0 ? '+' : ''}${fmtINR(item.pnl)}</div>
+        </div>
       </div>
-      <div class="holding-right">
-        <div class="holding-name">${fmtINR(item.value)}</div>
-        <div class="holding-sub ${item.pnl >= 0 ? 'pos' : 'neg'}">${item.pnl >= 0 ? '+' : ''}${fmtINR(item.pnl)}</div>
-      </div>
-    </div>
-  `).join('');
+    `).join('');
+  };
+
+  const holdingsHtml = renderGroup('Mutual Funds', mfHoldings) + renderGroup('Stocks (Equity)', eqHoldings);
 
   holdingsListEl.innerHTML =
     (barsHtml ? `<div class="card">${barsHtml}</div>` : '') +
@@ -620,6 +628,11 @@ function notifyProposal(title, body) {
 
 document.getElementById('enable-notif-btn').addEventListener('click', async () => {
   const statusEl = document.getElementById('notif-status');
+  if (window.AndroidBridge && window.AndroidBridge.showNotification) {
+    statusEl.textContent = '🔔 Proposal notifications enabled!';
+    notifyProposal('Kite MCP Chat', 'Proposal & 9:15 AM Market Open notifications are active!');
+    return;
+  }
   if (!('Notification' in window)) {
     statusEl.textContent = 'Notifications are not supported in this WebView/browser.';
     return;
