@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Kite MCP Chat</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <h1>Kite MCP Chat</h1>
+      <span id="status-badge" class="badge">Disconnected</span>
+    </div>
+    <button id="settings-toggle" class="icon-btn" aria-label="Settings">⚙</button>
+  </header>
+
+  <section id="settings-panel" class="settings-panel" hidden>
+    <div class="btn-row">
+      <button id="oauth-btn" class="primary">Login with Kite</button>
+      <button id="connect-btn" class="secondary">Load Tools</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <label for="gemini-key">Gemini API Key</label>
+      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="font-size:0.78rem;color:#93c5fd;text-decoration:none;">Get Free Key ↗</a>
+    </div>
+    <input id="gemini-key" type="password" placeholder="AIza..." autocomplete="off" />
+    <label for="model-select">Model</label>
+    <select id="model-select">
+      <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+    </select>
+    <label for="token-input">Manual MCP Bearer Token (optional)</label>
+    <input id="token-input" type="password" placeholder="Optional if using Login with Kite" autocomplete="off" />
+    <p id="conn-msg" class="muted"></p>
+  </section>
+
+  <nav class="tabs">
+    <button id="tab-dashboard" class="tab active">Dashboard</button>
+    <button id="tab-trade" class="tab">Trade</button>
+    <button id="tab-chat" class="tab">Chat</button>
+  </nav>
+
+  <section id="dashboard-view" class="dashboard-view">
+    <div class="dash-header">
+      <h2>Portfolio Overview</h2>
+      <button id="refresh-dash-btn" class="secondary">↻ Refresh</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Value</span>
+        <span id="kpi-total" class="kpi-val">--</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total P&amp;L</span>
+        <span id="kpi-pnl" class="kpi-val">--</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Mutual Funds</span>
+        <span id="kpi-mf" class="kpi-val">--</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Available Cash</span>
+        <span id="kpi-cash" class="kpi-val">--</span>
+      </div>
+    </div>
+    <div class="quick-actions">
+      <button class="chip" data-prompt="Analyze my portfolio allocation and suggest improvements">Analyze Portfolio</button>
+      <button class="chip" data-prompt="List my top gainers and losers">Gainers &amp; Losers</button>
+      <button class="chip" data-prompt="Check my active GTTs and open orders">GTT &amp; Orders</button>
+    </div>
+    <div id="holdings-list" class="holdings-list">
+      <p class="muted">Tap <strong>⚙ → Login with Kite</strong>, then tap <strong>↻ Refresh</strong> to load your portfolio.</p>
+    </div>
+
+    <div class="card">
+      <h2>Market Analyzer &amp; Graph</h2>
+      <div class="btn-row">
+        <input id="market-symbol" type="text" placeholder="Symbol (e.g. RELIANCE, INFY, NIFTY 50)" />
+        <button id="analyze-market-btn" class="primary" style="flex:0 0 auto;">Analyze</button>
+      </div>
+      <div id="market-result" class="muted">Enter a stock/index to view price graph &amp; prediction.</div>
+    </div>
+
+    <div class="card">
+      <h2>Investment Actions (Create / Update / Delete)</h2>
+      <div class="btn-row">
+        <select id="cud-tool">
+          <option value="alerts">Price Alert</option>
+          <option value="gtt">GTT Order</option>
+          <option value="orders">Order</option>
+        </select>
+        <select id="cud-mode">
+          <option value="create">Create</option>
+          <option value="modify">Update</option>
+          <option value="delete">Delete</option>
+        </select>
+      </div>
+      <input id="cud-args" type="text" placeholder='JSON args, e.g. {"symbol":"RELIANCE","price":1300}' />
+      <button id="cud-run-btn" class="secondary full">Execute Action</button>
+      <pre id="cud-output" class="muted" hidden></pre>
+    </div>
+  </section>
+
+  <section id="trade-view" class="dashboard-view" hidden>
+    <div class="card">
+      <h2>Place Order</h2>
+      <div class="btn-row">
+        <button id="side-buy" class="primary">BUY</button>
+        <button id="side-sell" class="secondary">SELL</button>
+      </div>
+      <div class="btn-row">
+        <input id="trade-symbol" type="text" placeholder="Symbol (e.g. RELIANCE)" />
+        <select id="trade-exchange" style="flex:0 0 90px;">
+          <option value="NSE">NSE</option>
+          <option value="BSE">BSE</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <input id="trade-qty" type="number" min="1" value="1" placeholder="Qty" />
+        <select id="trade-product">
+          <option value="CNC">CNC (Delivery)</option>
+          <option value="MIS">MIS (Intraday)</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <select id="trade-type">
+          <option value="MARKET">MARKET</option>
+          <option value="LIMIT">LIMIT</option>
+        </select>
+        <input id="trade-price" type="number" step="0.05" placeholder="Price (LIMIT)" disabled />
+      </div>
+      <button id="place-order-btn" class="primary full">Place BUY Order</button>
+      <pre id="trade-output" class="muted" hidden></pre>
+    </div>
+
+    <div class="card">
+      <h2>Market Proposal Alerts</h2>
+      <button id="enable-notif-btn" class="secondary full">🔔 Enable Proposal Notifications</button>
+      <p id="notif-status" class="muted">Get notified when the Market Agent spots top proposals.</p>
+    </div>
+  </section>
+
+  <div id="chat-toolbar" class="chat-toolbar" hidden>
+    <button id="history-btn" class="secondary">🕒 History</button>
+    <button id="new-chat-btn" class="secondary">+ New</button>
+    <button id="resend-btn" class="secondary">↻ Resend</button>
+  </div>
+  <div id="history-drawer" class="history-drawer" hidden></div>
+
+  <main id="chat-messages" class="chat-messages" hidden>
+    <div class="msg assistant">
+      <div class="bubble">Hi! Tap <strong>⚙</strong> to connect your Kite account and add your Gemini API key, then ask me anything about your Kite portfolio or market data.</div>
+    </div>
+  </main>
+
+  <form id="chat-form" class="chat-input-bar" hidden>
+    <input id="chat-input" type="text" placeholder="Ask about your Kite portfolio, quotes..." autocomplete="off" />
+    <button type="submit" id="send-btn" class="primary">Send</button>
+  </form>
+
+  <script src="/app.js"></script>
+</body>
+</html>
