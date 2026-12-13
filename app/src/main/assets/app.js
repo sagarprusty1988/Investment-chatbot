@@ -310,10 +310,12 @@ document.getElementById('oauth-btn').addEventListener('click', () => {
 document.getElementById('logout-btn').addEventListener('click', async () => {
   await fetch('/api/oauth/logout', { method: 'POST' });
   localStorage.removeItem('kite_mcp_token');
+  localStorage.removeItem('gemini_api_key');
   tokenInput.value = '';
+  geminiKeyInput.value = '';
   toolsList = [];
   setStatus('Disconnected', '');
-  connMsg.textContent = 'Logged out from Kite.';
+  connMsg.textContent = 'Logged out (Kite & Gemini key cleared).';
 });
 
 document.getElementById('connect-btn').addEventListener('click', loadTools);

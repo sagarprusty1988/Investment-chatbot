@@ -20,10 +20,11 @@ import java.security.SecureRandom
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private val mcpUrl = "https://mcp.kite.trade/mcp"
-    private val redirectUri = "http://127.0.0.1:48321/callback"
     private var mcpSessionId: String? = null
     private var pendingVerifier: String? = null
     private var pendingState: String? = null
+    private var pendingClientId: String? = null
+    private var pendingRedirectUri: String? = null
 
     private val prefs by lazy { getSharedPreferences("kite_mcp_prefs", MODE_PRIVATE) }
 
@@ -68,12 +69,13 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val verifier = pendingVerifier
+        val clientId = pendingClientId ?: ""
+        val redirect = pendingRedirectUri ?: ""
         if (code == null || verifier == null || state != pendingState) return
         Thread {
             try {
-                val clientId = prefs.getString("client_id", "") ?: ""
                 val body = "grant_type=authorization_code&code=${URLEncoder.encode(code, "UTF-8")}" +
-                    "&redirect_uri=${URLEncoder.encode(redirectUri, "UTF-8")}" +
+                    "&redirect_uri=${URLEncoder.encode(redirect, "UTF-8")}" +
                     "&client_id=${URLEncoder.encode(clientId, "UTF-8")}" +
                     "&code_verifier=${URLEncoder.encode(verifier, "UTF-8")}"
                 val (status, resp) = httpCall("POST", "https://mcp.kite.trade/token", mapOf("Content-Type" to "application/x-www-form-urlencoded"), body)
@@ -97,19 +99,21 @@ class MainActivity : AppCompatActivity() {
         fun startOAuth() {
             Thread {
                 try {
-                    var clientId = prefs.getString("client_id", null)
-                    if (clientId == null) {
-                        val regBody = JSONObject().apply {
-                            put("client_name", "Kite MCP Chat Android")
-                            put("redirect_uris", JSONArray().put(redirectUri))
-                            put("grant_types", JSONArray().put("authorization_code"))
-                            put("response_types", JSONArray().put("code"))
-                            put("token_endpoint_auth_method", "none")
-                        }.toString()
-                        val (_, resp) = httpCall("POST", "https://mcp.kite.trade/register", mapOf("Content-Type" to "application/json"), regBody)
-                        clientId = JSONObject(resp).getString("client_id")
-                        prefs.edit().putString("client_id", clientId).apply()
-                    }
+                    val server = java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))
+                    server.soTimeout = 180000
+                    val port = server.localPort
+                    val dynamicRedirect = "http://127.0.0.1:$port/callback"
+
+                    val regBody = JSONObject().apply {
+                        put("client_name", "Kite MCP Chat Android")
+                        put("redirect_uris", JSONArray().put(dynamicRedirect))
+                        put("grant_types", JSONArray().put("authorization_code"))
+                        put("response_types", JSONArray().put("code"))
+                        put("token_endpoint_auth_method", "none")
+                    }.toString()
+                    val (_, resp) = httpCall("POST", "https://mcp.kite.trade/register", mapOf("Content-Type" to "application/json"), regBody)
+                    val clientId = JSONObject(resp).getString("client_id")
+
                     val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
                     val verifier = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
                     val digest = MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray())
@@ -118,27 +122,28 @@ class MainActivity : AppCompatActivity() {
                     val state = Base64.encodeToString(stateBytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
                     pendingVerifier = verifier
                     pendingState = state
+                    pendingClientId = clientId
+                    pendingRedirectUri = dynamicRedirect
 
                     val authUrl = "https://mcp.kite.trade/authorize?response_type=code" +
                         "&client_id=${URLEncoder.encode(clientId, "UTF-8")}" +
-                        "&redirect_uri=${URLEncoder.encode(redirectUri, "UTF-8")}" +
+                        "&redirect_uri=${URLEncoder.encode(dynamicRedirect, "UTF-8")}" +
                         "&code_challenge=$challenge&code_challenge_method=S256&state=$state&scope=default"
 
-                    // Start local loopback HTTP server to catch OAuth callback
                     Thread {
                         try {
-                            val server = java.net.ServerSocket(48321, 1, java.net.InetAddress.getByName("127.0.0.1"))
-                            server.soTimeout = 180000
                             val sock = server.accept()
                             val reqLine = sock.getInputStream().bufferedReader().readLine() ?: ""
                             val pathPart = reqLine.split(" ").getOrNull(1) ?: ""
-                            val uri = Uri.parse("http://127.0.0.1:48321$pathPart")
+                            val uri = Uri.parse("http://127.0.0.1:$port$pathPart")
                             val html = "<html><body style='background:#0f172a;color:#f8fafc;font-family:sans-serif;text-align:center;padding:3rem;'><h2>Login Complete</h2><p>You can close this tab and return to Kite MCP Chat.</p></body></html>"
                             sock.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: ${html.length}\r\n\r\n$html".toByteArray())
                             sock.close()
                             server.close()
                             handleOAuthIntent(Intent(Intent.ACTION_VIEW, uri))
-                        } catch (_: Exception) {}
+                        } catch (_: Exception) {
+                            try { server.close() } catch (_: Exception) {}
+                        }
                     }.start()
 
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)))
