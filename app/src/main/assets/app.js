@@ -710,5 +710,10 @@ document.getElementById('cud-run-btn').addEventListener('click', async () => {
     if (data.authenticated) {
       await loadTools();
     }
-  } catch {}
+    if (!data.authenticated || !geminiKeyInput.value.trim()) {
+      settingsPanel.hidden = false;
+    }
+  } catch {
+    settingsPanel.hidden = false;
+  }
 })();
