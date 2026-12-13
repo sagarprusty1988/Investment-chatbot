@@ -1,14 +1,28 @@
 if (window.AndroidBridge) {
+  const pendingBridge = new Map();
+  let bridgeSeq = 1;
+  window.__bridgeResolve = (id, b64) => {
+    const resolve = pendingBridge.get(id);
+    if (!resolve) return;
+    pendingBridge.delete(id);
+    const jsonStr = decodeURIComponent(escape(atob(b64)));
+    resolve(JSON.parse(jsonStr));
+  };
   const origFetch = window.fetch.bind(window);
-  window.fetch = async (url, opts = {}) => {
+  window.fetch = (url, opts = {}) => {
     if (typeof url === 'string' && url.startsWith('/api/')) {
-      const res = JSON.parse(window.AndroidBridge.request(opts.method || 'GET', url, JSON.stringify(opts.headers || {}), opts.body || ''));
-      return {
-        ok: res.status >= 200 && res.status < 300,
-        status: res.status,
-        json: async () => JSON.parse(res.body),
-        text: async () => res.body,
-      };
+      return new Promise((resolve) => {
+        const id = String(bridgeSeq++);
+        pendingBridge.set(id, (res) => {
+          resolve({
+            ok: res.status >= 200 && res.status < 300,
+            status: res.status,
+            json: async () => JSON.parse(res.body),
+            text: async () => res.body,
+          });
+        });
+        window.AndroidBridge.requestAsync(id, opts.method || 'GET', url, JSON.stringify(opts.headers || {}), opts.body || '');
+      });
     }
     return origFetch(url, opts);
   };
@@ -597,7 +611,9 @@ placeOrderBtn.addEventListener('click', async () => {
 
 // Proposal Notifications
 function notifyProposal(title, body) {
-  if ('Notification' in window && Notification.permission === 'granted') {
+  if (window.AndroidBridge && window.AndroidBridge.showNotification) {
+    window.AndroidBridge.showNotification(title, body);
+  } else if ('Notification' in window && Notification.permission === 'granted') {
     new Notification(title, { body });
   }
 }

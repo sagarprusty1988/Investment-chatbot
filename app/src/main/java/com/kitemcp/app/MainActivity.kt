@@ -50,7 +50,26 @@ class MainActivity : AppCompatActivity() {
             loadUrl("file:///android_asset/index.html")
         }
         setContentView(webView)
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 101)
+        }
+        scheduleMarketOpenAlarm()
         handleOAuthIntent(intent)
+    }
+
+    private fun scheduleMarketOpenAlarm() {
+        val am = getSystemService(ALARM_SERVICE) as android.app.AlarmManager
+        val pi = android.app.PendingIntent.getBroadcast(
+            this, 1001, Intent(this, MarketOpenReceiver::class.java),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+        val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata")).apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 9)
+            set(java.util.Calendar.MINUTE, 15)
+            set(java.util.Calendar.SECOND, 0)
+            if (before(java.util.Calendar.getInstance())) add(java.util.Calendar.DAY_OF_YEAR, 1)
+        }
+        am.setInexactRepeating(android.app.AlarmManager.RTC_WAKEUP, cal.timeInMillis, android.app.AlarmManager.INTERVAL_DAY, pi)
     }
 
     override fun onResume() {
@@ -158,6 +177,22 @@ class MainActivity : AppCompatActivity() {
                 } catch (e: Exception) {
                     val msg = URLEncoder.encode(e.message ?: "OAuth start failed", "UTF-8")
                     webView.post { webView.loadUrl("file:///android_asset/index.html#oauth=error&msg=$msg") }
+                }
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun showNotification(title: String, body: String) {
+            MarketOpenReceiver.showNotification(this@MainActivity, title, body)
+        }
+
+        @JavascriptInterface
+        fun requestAsync(reqId: String, method: String, path: String, headersJson: String, body: String) {
+            Thread {
+                val res = request(method, path, headersJson, body)
+                val b64 = Base64.encodeToString(res.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+                webView.post {
+                    webView.evaluateJavascript("window.__bridgeResolve('$reqId', '$b64')", null)
                 }
             }.start()
         }
