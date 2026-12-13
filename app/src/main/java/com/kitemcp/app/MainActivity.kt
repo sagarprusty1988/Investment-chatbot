@@ -53,6 +53,14 @@ class MainActivity : AppCompatActivity() {
         handleOAuthIntent(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        val token = prefs.getString("access_token", "") ?: ""
+        if (token.isNotEmpty()) {
+            webView.post { webView.evaluateJavascript("if (typeof loadTools === 'function') loadTools();", null) }
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleOAuthIntent(intent)
